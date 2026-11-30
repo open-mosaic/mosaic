@@ -49,8 +49,9 @@ expected_metrics: aggregated_dense
 # expected_metrics: disagg_moe   # For mode=disaggregated
 
 # Passed verbatim to InferencexWorkload(benchmark_options=...), which converts
-# keys to benchmark_serving.py flags generically. Any flag that script accepts
-# can be set here with no code change.
+# keys to flags for the image's `serving` command, and that command passes them
+# to benchmark_serving.py unchanged. Any flag that script accepts can be set
+# here with no code change, but result_dir must stay under /results.
 benchmark_options:
   num_prompts: 64
   max_concurrency: 8
