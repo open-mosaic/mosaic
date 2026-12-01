@@ -68,6 +68,7 @@ the deployment configuration it refers to can be moved into another repository t
 | `expected_metrics` | Names a metric list defined in the suite's `conftest.py` |
 | `benchmark_options` | Passed verbatim to the benchmark workload |
 | `agentic_options` | Optional. Layered over `benchmark_options` for the agentic InferenceX run |
+| `inferencex` | Optional. `image` names the InferenceX benchmark client image; without it the production test framework's default image runs |
 
 ### Benchmark options
 

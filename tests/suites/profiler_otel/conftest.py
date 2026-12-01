@@ -37,8 +37,6 @@ PROMPT = "How many oceans are there in the world?"
 PROMPT_WORKLOAD_COUNT = 20
 PROMPT_WORKLOAD_MAX_TOKENS = 256
 
-INFERENCEX_IMAGE_NAME = "ghcr.io/thurttdd/inferencex-bench:0.1.0-rc.1"
-
 # Sent once before any measurement. The content is irrelevant -- it exists to get the server
 # and the telemetry pipeline out of their cold state, not to test anything.
 WARMUP_PROMPT = "Warm up."
@@ -667,11 +665,12 @@ def _inferencex_workload(
         options.setdefault("port", host_port[1])
     options.setdefault("model", workload_profile.serving.model)
 
+    image = workload_profile.inferencex.image
     # container_name is left to the workload, which generates one unique to this process and
     # removes it when the run ends however it ends.
     return ShapedInferencexWorkload(
         mode=mode,
-        image_name=INFERENCEX_IMAGE_NAME,
+        **({"image_name": image} if image else {}),
         benchmark_options=options,
         docker_exec_timeout=workload_profile.timeouts.workload,
     )
