@@ -647,8 +647,10 @@ def _inferencex_workload(
     Build an InferenceX workload of shape *mode*, configured by the profile.
 
     The profile's options for the mode are handed to the workload verbatim: it converts keys to
-    benchmark_serving.py flags generically, so a profile can set any flag that script accepts
-    without a change here. The agentic shape layers ``agentic_options`` (or the framework's
+    flags for the image's ``serving`` command, which passes them to benchmark_serving.py
+    unchanged, so a profile can set any flag that script accepts without a change here. The
+    result is read from ``/results`` in the container, so ``result_dir`` must stay under it,
+    and only ``result_dir`` and ``result_filename`` can set where the result goes. The agentic shape layers ``agentic_options`` (or the framework's
     defaults) over it. The endpoint is layered underneath, where ``None`` means "omit the
     flag" -- which is how a base_url profile drops the default host/port.
     """
@@ -663,10 +665,12 @@ def _inferencex_workload(
         options.setdefault("port", host_port[1])
     options.setdefault("model", workload_profile.serving.model)
 
+    image = workload_profile.inferencex.image
     # container_name is left to the workload, which generates one unique to this process and
     # removes it when the run ends however it ends.
     return ShapedInferencexWorkload(
         mode=mode,
+        **({"image_name": image} if image else {}),
         benchmark_options=options,
         docker_exec_timeout=workload_profile.timeouts.workload,
     )

@@ -358,6 +358,36 @@ class TestProfileValidation:
             "benchmark_options should pass through untouched"
         )
 
+    def test_inferencex_image_comes_from_the_profile(self) -> None:
+        """
+        :title: Profiles - inferencex.image names the benchmark client image
+        :suite: profiler_otel
+        :description:
+            A profile that sets inferencex.image runs that image, and one without the
+            section leaves the image unset so the framework's default applies.
+        """
+        raw = _profile_file()
+        raw["inferencex"] = {"image": "registry.test/bench:9"}
+
+        assert _parse(raw).inferencex.image == "registry.test/bench:9", "image did not round-trip"
+        assert _parse(_profile_file()).inferencex.image is None, (
+            "an absent section must leave image unset"
+        )
+
+    def test_unknown_inferencex_key_is_rejected(self) -> None:
+        """
+        :title: Profiles - unknown inferencex keys are rejected
+        :suite: profiler_otel
+        :description:
+            A misspelled key under inferencex would silently run the default image, so it
+            fails at parse time instead.
+        """
+        raw = _profile_file()
+        raw["inferencex"] = {"imgae": "registry.test/bench:9"}
+
+        with pytest.raises(profiles.ProfileError, match="inferencex.imgae"):
+            _parse(raw)
+
     def test_fixed_mode_uses_benchmark_options_as_written(self) -> None:
         """
         :title: Profiles - fixed mode runs benchmark_options unchanged

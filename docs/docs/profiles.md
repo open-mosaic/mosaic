@@ -68,13 +68,21 @@ the deployment configuration it refers to can be moved into another repository t
 | `expected_metrics` | Names a metric list defined in the suite's `conftest.py` |
 | `benchmark_options` | Passed verbatim to the benchmark workload |
 | `agentic_options` | Optional. Layered over `benchmark_options` for the agentic InferenceX run |
+| `inferencex` | Optional. `image` names the InferenceX benchmark client image; without it the production test framework's default image runs |
 
 ### Benchmark options
 
 Keys in `benchmark_options` become `benchmark_serving.py` flags by the usual conventions:
 `num_prompts: 64` becomes `--num-prompts 64`, `ignore_eos: true` becomes `--ignore-eos`, and a
-value of `None` omits the flag entirely. Nothing enumerates the arguments that script accepts,
-so any flag it supports can be set from a profile without a code change.
+value of `None` omits the flag entirely. The workload gives the flags to the `serving` command of
+the InferenceX benchmark client image, which passes them to `benchmark_serving.py` unchanged.
+Nothing enumerates the arguments that script accepts, so any flag it supports can be set from a
+profile without a code change.
+
+The workload reads the result from `/results` in the container, where it mounts a host
+directory. A `result_dir` must therefore be relative or under `/results`, and only the
+`result_dir` and `result_filename` keys can set where the result goes. Other spellings, such as
+`--result-dir`, are rejected.
 
 Omitting a flag is how a profile drops a default it does not want. A cluster reached through a
 single frontend sets `base_url` and clears the host and port:

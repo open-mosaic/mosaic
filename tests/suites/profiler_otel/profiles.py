@@ -222,6 +222,12 @@ class Timeouts(_Model):
     quiesce: Seconds
 
 
+class Inferencex(_Model):
+    """The InferenceX benchmark client a profile runs; no image means the framework's default."""
+
+    image: Text | None = None
+
+
 class Profile(_Model):
     """A fully validated profile, with paths resolved against the file it came from."""
 
@@ -238,6 +244,7 @@ class Profile(_Model):
     benchmark_options: dict[str, Any]
     agentic_options: dict[str, Any] | None = None
     otel_endpoint: Text | None = None
+    inferencex: Inferencex = Inferencex()
     compose_file: Path | None = None
 
     @property
@@ -264,6 +271,7 @@ class _ProfileSpec(_Model):
     benchmark_options: dict[str, Any]
     agentic_options: dict[str, Any] | None = None
     otel_endpoint: Text | None = None
+    inferencex: Inferencex = Inferencex()
 
     @model_validator(mode="after")
     def _check_serving_matches_mode(self) -> _ProfileSpec:
