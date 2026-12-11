@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2025 Delos Data Inc
+# SPDX-License-Identifier: Apache-2.0
+
+# AMD ROCm variant of docker-compose-vllm.yml.
+# Build the image first:
+#   docker build -t openmosaic/mosaic-vllm:rocm -f profiler/Dockerfile.rocm profiler
+# Select GPUs with MOSAIC_HIP_DEVICES (default "0,1").
+
+services:
+  mosaic-vllm:
+    image: ${MOSAIC_VLLM_IMAGE:-openmosaic/mosaic-vllm:rocm}
+    container_name: mosaic-vllm
+    # The profiler reports this as its `hostname` label; set it to the real host name
+    # (e.g. MOSAIC_HOSTNAME=$(hostname)) so it lines up with the exporters' `host` label.
+    hostname: ${MOSAIC_HOSTNAME:-mosaic-vllm}
+    ports:
+      - "${MOSAIC_VLLM_HOST_PORT:-8080}:8080"
+    environment:
+      - NCCL_PROFILER_OTEL_TELEMETRY_ENDPOINT=${MOSAIC_OTLP_ENDPOINT:-http://172.17.0.1:4318}
+      - NCCL_PROFILER_PLUGIN=otel
+      - VLLM_LOGGING_LEVEL=DEBUG
+      # Restrict the container to two GPUs. On multi-socket servers, start with two GPUs on the
+      # same CPU socket (e.g. 0,1) that can reach each other over PCIe P2P (see `amd-smi topology`).
+      - HIP_VISIBLE_DEVICES=${MOSAIC_HIP_DEVICES:-0,1}
+      # Uncomment to see RCCL loading the profiler plugin ("Successfully loaded external profiler plugin").
+      # - NCCL_DEBUG=INFO
+      # - NCCL_DEBUG_SUBSYS=INIT,PROFILE
+      # Uncomment if vLLM hangs on "Waiting for 1 local, 0 remote core engine proc(s)."
+      # - NCCL_P2P_DISABLE=1
+    # AMD GPU access (replaces the NVIDIA device reservation)
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+      - "${RENDER_GID:-990}"   # host 'render' group GID: getent group render | cut -d: -f3
+    security_opt:
+      - seccomp=unconfined
+    cap_add:
+      - SYS_PTRACE
+    # Required for multi-GPU RCCL communication
+    ipc: host
+    shm_size: 16g
+    command: ["vllm serve Qwen/Qwen3-8B --port 8080 --tensor-parallel-size 2 --gpu-memory-utilization 0.8 --disable-custom-all-reduce --enforce-eager"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 300s  # 5 minutes for model download and loading
+    stop_grace_period: 30s
+    restart: unless-stopped
+    volumes:
+      - ${HOME}/.cache/huggingface:/root/.cache/huggingface
