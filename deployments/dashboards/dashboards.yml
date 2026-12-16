@@ -37,7 +37,7 @@ providers:
   - name: "System Details - AMD"
     type: file
     orgId: 1
-    folder: "Experimental"
+    folder: "Mosaic"
     options:
       path: /var/lib/grafana/dashboards/system_details_amd.json
       foldersFromFilesStructure: false
