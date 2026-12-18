@@ -99,8 +99,9 @@ markdown_extensions:
 nav:
   - Getting Started:
     - Overview: index.md
-    - Quick Start on Docker: quickstart.md
-    - Quick Start on Kubernetes: quickstart_k8s.md
+    - Quick Start (NVIDIA, Docker): quickstart.md
+    - Quick Start (NVIDIA, K8s): quickstart_k8s.md
+    - Quick Start (AMD, Docker): quickstart_amd.md
   - Concepts:
     - Architecture: architecture.md
     - Profiler Design: design.md

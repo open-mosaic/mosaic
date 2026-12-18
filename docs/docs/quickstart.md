@@ -1,6 +1,6 @@
 ---
 icon: fontawesome/brands/docker
-title: Quick Start on Docker
+title: Quick Start (NVIDIA, Docker)
 ---
 
 <!--
@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 This guide will help you set up Mosaic to monitor collective metrics across multiple GPUs using vLLM and Ray.
-To deploy on Kubernetes instead, see [Quick Start on Kubernetes](./quickstart_k8s.md).
+To deploy on Kubernetes instead, see [Quick Start (NVIDIA, K8s)](./quickstart_k8s.md). For AMD GPUs, see [Quick Start (AMD, Docker)](./quickstart_amd.md).
 
 # Prerequisites
 

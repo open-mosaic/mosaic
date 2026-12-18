@@ -1,0 +1,119 @@
+# SPDX-FileCopyrightText: 2025 Delos Data Inc
+# SPDX-License-Identifier: Apache-2.0
+
+# AMD ROCm variant of the Mosaic reference image:
+# ROCm vLLM image + OpenTelemetry C++ SDK + Mosaic profiler plugin (built against RCCL headers).
+#
+# To build (from the repo root):
+#   docker build -t openmosaic/mosaic-vllm:rocm -f profiler/Dockerfile.rocm profiler
+# Override the base image, e.g.:
+#   docker build -t openmosaic/mosaic-vllm:rocm \
+#     --build-arg VLLM_ROCM_BASE=rocm/vllm:<tag> -f profiler/Dockerfile.rocm profiler
+#
+# Notes:
+# - The plugin only depends on the stable ncclProfiler_v4/v5 ABI. RCCL headers are taken from
+#   ROCm/rocm-systems at RCCL_SRC_TAG. They do not need to match the RCCL shipped in the base image
+#   exactly, as long as that RCCL supports profiler plugins (RCCL >= 2.26 / ROCm >= 7.0).
+# - RCCL resolves NCCL_PROFILER_PLUGIN=otel to libnccl-profiler-otel.so, same as NCCL.
+
+# AMD ROCm 10.1 vLLM image (PYTORCH_ROCM_ARCH includes gfx1201 = Radeon AI PRO R9700).
+# It ships RCCL 2.30.7 inside the ROCm Python wheels; ROCM_PATH is set by the base image.
+# Alternative for RDNA on older ROCm: rocm/vllm:rocm7.14.1_rdna_ubuntu24.04_py3.14_pytorch_2.11_vllm_0.23.0
+ARG VLLM_ROCM_BASE=rocm/vllm:rocm10.1.0_ubuntu24.04_py3.14-pytorch_2.13.0_vllm-0.29.0
+ARG OTEL_CPP_VERSION=v1.25.0
+ARG RCCL_SRC_TAG=therock-10.1
+
+FROM ${VLLM_ROCM_BASE}
+ARG OTEL_CPP_VERSION
+ARG RCCL_SRC_TAG
+ARG VLLM_ROCM_BASE
+
+ENV PYTHONUNBUFFERED=1
+ENV DEBIAN_FRONTEND=noninteractive
+# ROCM_PATH comes from the base image (/opt/rocm or the _rocm_sdk_devel wheel).
+
+# --- Build dependencies (OTel exporters: gRPC + HTTP/curl) ---
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libssl-dev \
+      libcurl4-openssl-dev \
+      libgrpc++-dev \
+      libprotobuf-dev \
+      protobuf-compiler-grpc \
+      build-essential \
+      git \
+      curl \
+      ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+# --- Build OpenTelemetry C++ SDK ---
+WORKDIR /tmp
+RUN (command -v cmake || (apt-get update && apt-get install -y --no-install-recommends cmake)) && \
+    git clone --branch ${OTEL_CPP_VERSION} --depth 1 https://github.com/open-telemetry/opentelemetry-cpp.git && \
+    cmake -S opentelemetry-cpp -B opentelemetry-cpp/build \
+      -DCMAKE_INSTALL_PREFIX=/opt/opentelemetry \
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DBUILD_SHARED_LIBS=ON \
+      -DWITH_OTLP_GRPC=ON \
+      -DWITH_OTLP_HTTP=ON \
+      -DBUILD_TESTING=OFF \
+      -DOPENTELEMETRY_INSTALL=ON \
+      -DWITH_PROMETHEUS=ON \
+      -DWITH_BENCHMARK=OFF && \
+    cmake --build opentelemetry-cpp/build --parallel $(nproc) && \
+    cmake --install opentelemetry-cpp/build && \
+    rm -rf opentelemetry-cpp
+
+# --- Fetch RCCL headers (src/include + generated build/include/nccl.h) ---
+# The profiler build expects $NCCL_PATH/{src/include,src/include/plugin,build/include}.
+RUN git clone --depth 1 --branch ${RCCL_SRC_TAG} --filter=blob:none --sparse \
+      https://github.com/ROCm/rocm-systems.git && \
+    cd rocm-systems && \
+    git sparse-checkout set --no-cone '/projects/rccl/src/include/' '/projects/rccl/src/nccl.h.in' && \
+    mkdir -p /opt/rccl-src && mv projects/rccl/src /opt/rccl-src/src && \
+    mkdir -p /opt/rccl-src/build/include && \
+    sed -e 's/\${NCCL_MAJOR}/2/; s/\${NCCL_MINOR}/0/; s/\${NCCL_PATCH}/0/; s/\${NCCL_SUFFIX}//; s/\${NCCL_VERSION}/20000/' \
+      /opt/rccl-src/src/nccl.h.in > /opt/rccl-src/build/include/nccl.h && \
+    cd /tmp && rm -rf rocm-systems
+
+# --- Build the Mosaic profiler plugin for ROCm ---
+COPY . /tmp/mosaic-profiler/
+RUN cmake -S /tmp/mosaic-profiler -B /tmp/mosaic-profiler/build-rocm \
+      -DNCCL_PATH=/opt/rccl-src \
+      -DGPU_PLATFORM=ROCM \
+      -DROCM_PATH=${ROCM_PATH} \
+      -DOTEL_PATH=/opt/opentelemetry \
+      -DTRACE=1 && \
+    cmake --build /tmp/mosaic-profiler/build-rocm --parallel $(nproc) && \
+    mkdir -p /usr/local/plugins/lib && \
+    cp -a /tmp/mosaic-profiler/build-rocm/libnccl-profiler-otel.so* /usr/local/plugins/lib/ && \
+    cp -a /opt/opentelemetry/lib/*.so* /usr/local/lib/ && \
+    rm -rf /tmp/mosaic-profiler && ldconfig
+
+# --- Fail the build if the plugin has unresolved shared libraries ---
+RUN ! LD_LIBRARY_PATH=/usr/local/plugins/lib ldd /usr/local/plugins/lib/libnccl-profiler-otel.so | grep "not found"
+
+# --- TheRock wheel layout fix ---
+# The base image puts _rocm_sdk_devel/lib first on LD_LIBRARY_PATH, so torch (and vLLM) load
+# _rocm_sdk_devel/lib/librccl.so. Its GPU code objects (.kpack) only ship next to the identical
+# copy in _rocm_sdk_libraries, so every RCCL kernel launch fails with "invalid device function".
+# Point the devel tree at the same kpack directory.
+RUN S=$(python3 -c 'import sysconfig;print(sysconfig.get_paths()["purelib"])' 2>/dev/null) && \
+    if [ -d "$S/_rocm_sdk_libraries/.kpack" ] && [ -d "$S/_rocm_sdk_devel" ] && [ ! -e "$S/_rocm_sdk_devel/.kpack" ]; then \
+      ln -s ../_rocm_sdk_libraries/.kpack "$S/_rocm_sdk_devel/.kpack" && echo "linked .kpack into $S/_rocm_sdk_devel"; \
+    fi
+
+ENV LD_LIBRARY_PATH=/usr/local/plugins/lib:/usr/local/lib:$LD_LIBRARY_PATH
+ENV NCCL_PROFILER_PLUGIN=otel
+
+WORKDIR /
+ENTRYPOINT ["/bin/bash", "-c"]
+
+ARG GIT_HASH=unknown
+LABEL maintainer="Mosaic Project <mosaic@openmosaic.ai>"
+LABEL org.opencontainers.image.title="Mosaic Reference Implementation (ROCm)"
+LABEL org.opencontainers.image.description="ROCm vLLM with Mosaic Profiler"
+LABEL org.opencontainers.image.source="https://github.com/open-mosaic/mosaic"
+LABEL org.opencontainers.image.revision="${GIT_HASH}"
+LABEL ai.openmosaic.image.rccl.src="${RCCL_SRC_TAG}"
+LABEL ai.openmosaic.image.otel.version="${OTEL_CPP_VERSION}"
+LABEL ai.openmosaic.image.vllm.base="${VLLM_ROCM_BASE}"

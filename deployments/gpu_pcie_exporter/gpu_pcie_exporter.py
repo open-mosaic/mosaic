@@ -9,6 +9,7 @@ Prometheus metrics with labels for host, gpu_id, and pcie_port.
 """
 
 import argparse
+import os
 import subprocess
 import socket
 import re
@@ -51,6 +52,43 @@ def get_nvidia_gpus():
         # PermissionError: nvidia-smi exists but not executable/accessible
         # OSError: other OS-level errors (e.g., file not found on some systems)
         pass
+
+    return gpus
+
+
+AMDGPU_SYSFS_DRIVER_DIR = "/sys/bus/pci/drivers/amdgpu"
+PCI_BDF_RE = re.compile(r"^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-9a-f]$", re.IGNORECASE)
+
+
+def get_amd_gpus_sysfs():
+    """Get AMD GPUs from the PCI devices bound to the amdgpu driver in sysfs.
+
+    GPU IDs are assigned in ascending PCI BDF order, which matches the
+    enumeration order of amd-smi / amdsmi and therefore the gpu_id label of
+    the AMD device-metrics-exporter. Needs no ROCm tooling in the container.
+    """
+    gpus = []
+    try:
+        entries = os.listdir(AMDGPU_SYSFS_DRIVER_DIR)
+    except OSError:
+        return gpus
+
+    bdfs = []
+    for entry in entries:
+        if not PCI_BDF_RE.match(entry):
+            continue
+        # Keep GPUs only: Radeon cards are display controllers (PCI class 0x03xxxx),
+        # Instinct cards such as MI300X are processing accelerators (0x12xxxx).
+        try:
+            with open(os.path.join(AMDGPU_SYSFS_DRIVER_DIR, entry, "class")) as f:
+                if not f.read().strip().lower().startswith(("0x03", "0x12")):
+                    continue
+        except OSError:
+            continue
+        bdfs.append(entry.lower())
+
+    for gpu_id, bdf in enumerate(sorted(bdfs)):
+        gpus.append({"gpu_id": str(gpu_id), "pcie_port": bdf, "vendor": "amd", "gpu_uuid": "n/a"})
 
     return gpus
 
@@ -148,6 +186,10 @@ def get_amd_gpus():
 
     except (subprocess.CalledProcessError, FileNotFoundError):
         pass
+
+    # ROCm 10.0+ no longer ships rocm-smi (replaced by amd-smi), so fall back to sysfs.
+    if not gpus:
+        gpus = get_amd_gpus_sysfs()
 
     # Normalize PCIe port format and ensure we only have .0 functions
     # Also deduplicate by GPU ID (keep first occurrence)
