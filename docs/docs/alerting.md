@@ -13,7 +13,7 @@ SPDX-License-Identifier: Apache-2.0
 Three alert rules cover the fault classes the profiler can see: throughput falling off, one
 GPU running slower than its peers, and the collector going away. They are useful on their own
 for a human-monitored cluster, and they are also what triggers the
-[Fault Detective](mosaic-detective.md).
+[Diagnostic Agent](mosaic-detective.md).
 
 ## Treat these as a starting point
 
@@ -125,7 +125,7 @@ Group interval does the same job as the detective's own cooldown, which also def
 minutes. Sending to a human, tune this one. Sending to the detective, either suppresses the
 repeats and you only need to think about one.
 
-The contact point is covered in [Fault Detective Deployment](mosaic-detective-deployment.md). Address the receiver by
+The contact point is covered in [Deployment](mosaic-detective-deployment.md). Address the receiver by
 container name, not by IP, and use the **Test** button.
 
 ## Two things to know
