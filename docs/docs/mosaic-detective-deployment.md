@@ -11,7 +11,7 @@ SPDX-License-Identifier: Apache-2.0
 # Deployment
 
 Installing, verifying and tuning the Fault Detective. What it is and why it is built this way is
-covered in [Fault Detective](mosaic-detective.md).
+covered in [Diagnostic Agent](mosaic-detective.md).
 
 ## Deployment
 
