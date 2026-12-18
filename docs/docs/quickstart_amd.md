@@ -1,6 +1,6 @@
 ---
-icon: fontawesome/solid/bolt
-title: AMD Quick Start (Short Version)
+icon: fontawesome/brands/docker
+title: Quick Start (AMD, Docker)
 ---
 
 <!--
@@ -9,6 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 This guide will help you set up Mosaic to monitor collective metrics across multiple AMD GPUs using vLLM.
+For NVIDIA GPUs, see [Quick Start (NVIDIA, Docker)](./quickstart.md).
 
 # Prerequisites
 

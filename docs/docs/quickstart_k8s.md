@@ -1,6 +1,6 @@
 ---
 icon: simple/kubernetes
-title: Quick Start on Kubernetes
+title: Quick Start (NVIDIA, K8s)
 ---
 
 <!--
@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 This guide will demonstrate how to deploy Open Mosaic on a Kubernetes cluster and monitor collective metrics from a vLLM reference workload.
-It is the Kubernetes equivalent of the [Quick Start on Docker](./quickstart.md), which uses docker compose.
+It is the Kubernetes equivalent of the [Quick Start (NVIDIA, Docker)](./quickstart.md), which uses docker compose.
 
 !!! note
     This quick start guide is simplified for tutorial purposes and is not recommended for production use.
