@@ -1462,7 +1462,7 @@ SPDX-License-Identifier: Apache-2.0
 <p>Three alert rules cover the fault classes the profiler can see: throughput falling off, one
 GPU running slower than its peers, and the collector going away. They are useful on their own
 for a human-monitored cluster, and they are also what triggers the
-<a href="../mosaic-detective/">Fault Detective</a>.</p>
+<a href="../mosaic-detective/">Diagnostic Agent</a>.</p>
 <h3 id="treat-these-as-a-starting-point">Treat these as a starting point<a class="headerlink" href="#treat-these-as-a-starting-point" title="Permanent link">#</a></h3>
 <p>Nothing from the alert payload reaches the agent. Kowalski takes the rule title for posting the
 alert to the user and discards the rest, then runs the same investigation whatever fired it,
@@ -1556,7 +1556,7 @@ takes minutes to arrive, which looks like the alert not working.</p>
 <p>Group interval does the same job as the detective's own cooldown, which also defaults to three
 minutes. Sending to a human, tune this one. Sending to the detective, either suppresses the
 repeats and you only need to think about one.</p>
-<p>The contact point is covered in <a href="../mosaic-detective-deployment/">Fault Detective Deployment</a>. Address the receiver by
+<p>The contact point is covered in <a href="../mosaic-detective-deployment/">Deployment</a>. Address the receiver by
 container name, not by IP, and use the <strong>Test</strong> button.</p>
 <h3 id="two-things-to-know">Two things to know<a class="headerlink" href="#two-things-to-know" title="Permanent link">#</a></h3>
 <p><strong>A workload that stops entirely may not alert.</strong> If the process exits, numerator and
