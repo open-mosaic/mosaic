@@ -105,6 +105,12 @@ nav:
   - Concepts:
     - Architecture: architecture.md
     - Profiler Design: design.md
+  - Agentic Diagnostic:
+    - Diagnostic Agent: mosaic-detective.md
+    - Fault Injection: mosaic-detective-fault-injection.md
+    - Deployment: mosaic-detective-deployment.md
+    - Best Practices: mosaic-detective-best-practices.md
+    - Grafana Alerting: alerting.md
   - Development:
     - Build & Install: build.md
     - Troubleshooting: troubleshoot.md
@@ -112,10 +118,6 @@ nav:
     - Validation: validation.md
     - Test Suites: testsuite.md
     - Hardware Profiles: profiles.md
-    - Fault Playbook: fault-playbook.md
-    - Grafana Alerting: alerting.md
-    - Fault Detective: mosaic-detective.md
-    - Fault Detective Deployment: mosaic-detective-deployment.md
     - Release: release.md
   - Community:
     - How to Contribute: contribution.md

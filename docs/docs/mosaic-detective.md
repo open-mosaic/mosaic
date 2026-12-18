@@ -1,6 +1,6 @@
 ---
 icon: fontawesome/solid/magnifying-glass
-title: Fault Detective
+title: Diagnostic Agent
 ---
 
 <!--
@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: 2025 Delos Data Inc
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# Mosaic Fault Detective
+# Diagnostic Agent
 
 An agent skill that diagnoses cluster faults from profiler metrics. Kowalski[^1] is the bot
 that runs it.
@@ -24,7 +24,7 @@ Nobody is in the loop.
 
 ![Kowalski architecture](images/kowalski-architecture.png)
 
-Installing it is covered in [Fault Detective Deployment](mosaic-detective-deployment.md).
+Installing it is covered in [Deployment](mosaic-detective-deployment.md).
 
 ## How it works
 
@@ -70,7 +70,7 @@ nothing to say.
 A Claude Code Agent Skill loaded as a unit: `SKILL.md` with the trigger and the diagnostic
 procedure, alongside `fault-signatures.md` and `metrics-reference.md`. Those files are not
 documentation about what the agent does. They are what it does. See [The reference documents
-are the program](mosaic-detective-deployment.md#the-reference-documents-are-the-program).
+are the program](mosaic-detective-best-practices.md#the-reference-documents-are-the-program).
 
 The skill runs from its installed location, not the repository. `sync-skill.sh` copies it into
 place, and an unsynced edit has not taken effect.
@@ -117,7 +117,7 @@ established there is a reason to look.
 
 ### Why not a decision tree
 
-The [Fault Playbook](fault-playbook.md) is that tree, and for the faults written into it a
+The [Fault Injection](mosaic-detective-fault-injection.md) is that tree, and for the faults written into it a
 deterministic implementation is faster and cheaper. Run that first.
 
 Every branch of a tree is a fault someone already knew about. The agent picks its next query
@@ -141,7 +141,7 @@ the cluster. Every script it can run is a query.
 - Some faults cannot be localized, and the skill says so rather than guessing. A network fault
   cannot be pinned to a node on a bulk-synchronous ring, and a killed rank cannot be identified
   at typical scrape resolution because the abort propagates within one scrape interval. The
-  [Fault Playbook](fault-playbook.md) covers why.
+  [Fault Injection](mosaic-detective-fault-injection.md) covers why.
 - Combination faults are untested.
 - Signatures are calibrated to one cluster: two nodes, four GPUs, 1 GbE, network bound. A GPU
   clock clamp is the clearest case , the clocks move and the alert rule sees it, but throughput

@@ -1,6 +1,6 @@
 ---
 icon: fontawesome/solid/bug
-title: Fault Playbook
+title: Fault Injection
 ---
 
 <!--
@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: 2025 Delos Data Inc
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# Mosaic Fault Playbook
+# Fault Injection
 
 A fault-injection harness for the OpenMosaic profiler stack, plus a per-fault
 reference: the command that induces each failure, its metric signature, and how
